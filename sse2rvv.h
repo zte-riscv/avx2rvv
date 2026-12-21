@@ -1721,7 +1721,9 @@ FORCE_INLINE __m64 _mm_cvttpd_pi32 (__m128d a) {
 FORCE_INLINE __m128i _mm_cvttps_epi32 (__m128 a) {
   vfloat32m1_t _a = vreinterpretq_m128_f32(a);
   vint32m1_t a_i32 = __riscv_vfcvt_x_f_v_i32m1_rm(_a, __RISCV_FRM_RTZ, 4);
-  return vreinterpretq_i32_m128i(a_i32);
+  vbool32_t valid = __riscv_vmflt_vf_f32m1_b32(_a, 2147483648.0f, 4);
+  vint32m1_t indef = __riscv_vmv_v_x_i32m1(INT32_MIN, 4);
+  return vreinterpretq_i32_m128i(__riscv_vmerge_vvm_i32m1(indef, a_i32, valid, 4));
 }
 
 FORCE_INLINE __m64 _mm_cvttps_pi32 (__m128 a) {
@@ -2332,7 +2334,8 @@ FORCE_INLINE __m128i _mm_max_epu8(__m128i a, __m128i b) {
 FORCE_INLINE __m128d _mm_max_pd(__m128d a, __m128d b) {
   vfloat64m1_t _a = vreinterpretq_m128d_f64(a);
   vfloat64m1_t _b = vreinterpretq_m128d_f64(b);
-  return vreinterpretq_f64_m128d(__riscv_vfmax_vv_f64m1(_a, _b, 2));
+  vbool64_t mask = __riscv_vmfgt_vv_f64m1_b64(_a, _b, 2);
+  return vreinterpretq_f64_m128d(__riscv_vmerge_vvm_f64m1(_b, _a, mask, 2));
 }
 
 FORCE_INLINE __m64 _mm_max_pi16(__m64 a, __m64 b) {
@@ -2344,7 +2347,8 @@ FORCE_INLINE __m64 _mm_max_pi16(__m64 a, __m64 b) {
 FORCE_INLINE __m128 _mm_max_ps(__m128 a, __m128 b) {
   vfloat32m1_t _a = vreinterpretq_m128_f32(a);
   vfloat32m1_t _b = vreinterpretq_m128_f32(b);
-  return vreinterpretq_f32_m128(__riscv_vfmax_vv_f32m1(_a, _b, 4));
+  vbool32_t mask = __riscv_vmfgt_vv_f32m1_b32(_a, _b, 4);
+  return vreinterpretq_f32_m128(__riscv_vmerge_vvm_f32m1(_b, _a, mask, 4));
 }
 
 FORCE_INLINE __m64 _mm_max_pu8(__m64 a, __m64 b) {
@@ -2356,14 +2360,16 @@ FORCE_INLINE __m64 _mm_max_pu8(__m64 a, __m64 b) {
 FORCE_INLINE __m128d _mm_max_sd(__m128d a, __m128d b) {
   vfloat64m1_t _a = vreinterpretq_m128d_f64(a);
   vfloat64m1_t _b = vreinterpretq_m128d_f64(b);
-  vfloat64m1_t max = __riscv_vfmax_vv_f64m1(_a, _b, 1);
+  vbool64_t mask = __riscv_vmfgt_vv_f64m1_b64(_a, _b, 1);
+  vfloat64m1_t max = __riscv_vmerge_vvm_f64m1(_b, _a, mask, 1);
   return vreinterpretq_f64_m128d(__riscv_vslideup_vx_f64m1_tu(_a, max, 0, 1));
 }
 
 FORCE_INLINE __m128 _mm_max_ss(__m128 a, __m128 b) {
   vfloat32m1_t _a = vreinterpretq_m128_f32(a);
   vfloat32m1_t _b = vreinterpretq_m128_f32(b);
-  vfloat32m1_t max = __riscv_vfmax_vv_f32m1(_a, _b, 1);
+  vbool32_t mask = __riscv_vmfgt_vv_f32m1_b32(_a, _b, 1);
+  vfloat32m1_t max = __riscv_vmerge_vvm_f32m1(_b, _a, mask, 1);
   return vreinterpretq_f32_m128(__riscv_vslideup_vx_f32m1_tu(_a, max, 0, 1));
 }
 
@@ -2408,7 +2414,8 @@ FORCE_INLINE __m128i _mm_min_epu8(__m128i a, __m128i b) {
 FORCE_INLINE __m128d _mm_min_pd(__m128d a, __m128d b) {
   vfloat64m1_t _a = vreinterpretq_m128d_f64(a);
   vfloat64m1_t _b = vreinterpretq_m128d_f64(b);
-  return vreinterpretq_f64_m128d(__riscv_vfmin_vv_f64m1(_a, _b, 2));
+  vbool64_t mask = __riscv_vmflt_vv_f64m1_b64(_a, _b, 2);
+  return vreinterpretq_f64_m128d(__riscv_vmerge_vvm_f64m1(_b, _a, mask, 2));
 }
 
 FORCE_INLINE __m64 _mm_min_pi16(__m64 a, __m64 b) {
@@ -2420,7 +2427,8 @@ FORCE_INLINE __m64 _mm_min_pi16(__m64 a, __m64 b) {
 FORCE_INLINE __m128 _mm_min_ps(__m128 a, __m128 b) {
   vfloat32m1_t _a = vreinterpretq_m128_f32(a);
   vfloat32m1_t _b = vreinterpretq_m128_f32(b);
-  return vreinterpretq_f32_m128(__riscv_vfmin_vv_f32m1(_a, _b, 4));
+  vbool32_t mask = __riscv_vmflt_vv_f32m1_b32(_a, _b, 4);
+  return vreinterpretq_f32_m128(__riscv_vmerge_vvm_f32m1(_b, _a, mask, 4));
 }
 
 FORCE_INLINE __m64 _mm_min_pu8(__m64 a, __m64 b) {
@@ -2432,14 +2440,16 @@ FORCE_INLINE __m64 _mm_min_pu8(__m64 a, __m64 b) {
 FORCE_INLINE __m128d _mm_min_sd(__m128d a, __m128d b) {
   vfloat64m1_t _a = vreinterpretq_m128d_f64(a);
   vfloat64m1_t _b = vreinterpretq_m128d_f64(b);
-  vfloat64m1_t min = __riscv_vfmin_vv_f64m1(_a, _b, 1);
+  vbool64_t mask = __riscv_vmflt_vv_f64m1_b64(_a, _b, 1);
+  vfloat64m1_t min = __riscv_vmerge_vvm_f64m1(_b, _a, mask, 1);
   return vreinterpretq_f64_m128d(__riscv_vslideup_vx_f64m1_tu(_a, min, 0, 1));
 }
 
 FORCE_INLINE __m128 _mm_min_ss(__m128 a, __m128 b) {
   vfloat32m1_t _a = vreinterpretq_m128_f32(a);
   vfloat32m1_t _b = vreinterpretq_m128_f32(b);
-  vfloat32m1_t min = __riscv_vfmin_vv_f32m1(_a, _b, 1);
+  vbool32_t mask = __riscv_vmflt_vv_f32m1_b32(_a, _b, 1);
+  vfloat32m1_t min = __riscv_vmerge_vvm_f32m1(_b, _a, mask, 1);
   return vreinterpretq_f32_m128(__riscv_vslideup_vx_f32m1_tu(_a, min, 0, 1));
 }
 
