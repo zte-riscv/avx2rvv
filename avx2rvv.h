@@ -105,12 +105,12 @@ FORCE_INLINE uint8_t aux512_round_mode_to_rvv(uint8_t aux_mode) {
 
 FORCE_INLINE __m512i _mm512_loadu_epi8(const void* mem_addr) {
     __m512i result;
-    size_t vl = __riscv_vsetvl_e8m1(64);
-    
-    vint8m1_t vec = __riscv_vle8_v_i8m1((const int8_t*)mem_addr, vl);
-    
-    __riscv_vse8_v_i8m1((int8_t*)result.u8, vec, vl);
-    
+    const int8_t* src = (const int8_t*)mem_addr;
+    for (size_t i = 0, vl; i < 64; i += vl) {
+        vl = __riscv_vsetvl_e8m8(64 - i);
+        vint8m8_t vec = __riscv_vle8_v_i8m8(src + i, vl);
+        __riscv_vse8_v_i8m8(result.i8 + i, vec, vl);
+    }
     return result;
 }
 
