@@ -115,12 +115,14 @@ FORCE_INLINE __m512i _mm512_loadu_epi8(const void* mem_addr) {
 }
 
 FORCE_INLINE __m512i _mm512_loadu_epi16(const void* mem_addr) {
-    size_t vl = __riscv_vsetvlmax_e16m4();
-    vint16m4_t v = __riscv_vle16_v_i16m4((const short int*)mem_addr, vl);
-    
-    int16_t buffer[32] __attribute__((aligned(64)));
-    __riscv_vse16_v_i16m4(buffer, v, vl);
-    return *(__m512i*)buffer;
+    __m512i result;
+    const int16_t* src = (const int16_t*)mem_addr;
+    for (size_t i = 0, vl; i < 32; i += vl) {
+        vl = __riscv_vsetvl_e16m4(32 - i);
+        vint16m4_t v = __riscv_vle16_v_i16m4(src + i, vl);
+        __riscv_vse16_v_i16m4(result.i16 + i, v, vl);
+    }
+    return result;
 }
 
 FORCE_INLINE void _mm512_storeu_epi8(void* mem_addr, __m512i a) {
