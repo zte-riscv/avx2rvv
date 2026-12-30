@@ -2777,23 +2777,30 @@ FORCE_INLINE __m128 _mm_rcp_ss(__m128 a) {
 
 FORCE_INLINE __m128 _mm_round_ps(__m128 a, int rounding) {
   vfloat32m1_t _a = vreinterpretq_m128_f32(a);
-  switch (rounding) {
-  case (_MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC):
-    return vreinterpretq_f32_m128(__riscv_vfcvt_f_x_v_f32m1(
-        __riscv_vfcvt_x_f_v_i32m1_rm(_a, __RISCV_FRM_RNE, 4), 4));
-  case (_MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC):
-    return vreinterpretq_f32_m128(__riscv_vfcvt_f_x_v_f32m1(
-        __riscv_vfcvt_x_f_v_i32m1_rm(_a, __RISCV_FRM_RDN, 4), 4));
-  case (_MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC):
-    return vreinterpretq_f32_m128(__riscv_vfcvt_f_x_v_f32m1(
-        __riscv_vfcvt_x_f_v_i32m1_rm(_a, __RISCV_FRM_RUP, 4), 4));
-  case (_MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC):
-    return vreinterpretq_f32_m128(__riscv_vfcvt_f_x_v_f32m1(
-        __riscv_vfcvt_x_f_v_i32m1_rm(_a, __RISCV_FRM_RTZ, 4), 4));
-  default: //_MM_FROUND_CUR_DIRECTION
-    return vreinterpretq_f32_m128(
-        __riscv_vfcvt_f_x_v_f32m1(__riscv_vfcvt_x_f_v_i32m1(_a, 4), 4));
+  vuint32m1_t abs_bits = __riscv_vand_vx_u32m1(
+      __riscv_vreinterpret_v_f32m1_u32m1(_a), 0x7fffffffu, 4);
+  vbool32_t mask = __riscv_vmsltu_vx_u32m1_b32(abs_bits, 0x4b000000u, 4);
+  vint32m1_t iv;
+  switch (rounding & 0x07) {
+  case _MM_FROUND_TO_NEAREST_INT:
+    iv = __riscv_vfcvt_x_f_v_i32m1_rm_m(mask, _a, __RISCV_FRM_RNE, 4);
+    break;
+  case _MM_FROUND_TO_NEG_INF:
+    iv = __riscv_vfcvt_x_f_v_i32m1_rm_m(mask, _a, __RISCV_FRM_RDN, 4);
+    break;
+  case _MM_FROUND_TO_POS_INF:
+    iv = __riscv_vfcvt_x_f_v_i32m1_rm_m(mask, _a, __RISCV_FRM_RUP, 4);
+    break;
+  case _MM_FROUND_TO_ZERO:
+    iv = __riscv_vfcvt_x_f_v_i32m1_rm_m(mask, _a, __RISCV_FRM_RTZ, 4);
+    break;
+  default: // _MM_FROUND_CUR_DIRECTION
+    iv = __riscv_vfcvt_x_f_v_i32m1_m(mask, _a, 4);
+    break;
   }
+  vfloat32m1_t rounded = __riscv_vfcvt_f_x_v_f32m1_m(mask, iv, 4);
+  return vreinterpretq_f32_m128(
+      __riscv_vfsgnj_vv_f32m1_mu(mask, _a, rounded, _a, 4));
 }
 
 // FORCE_INLINE __m128d _mm_round_sd (__m128d a, __m128d b, int rounding) {}
